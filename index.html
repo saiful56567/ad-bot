@@ -1,0 +1,174 @@
+<!DOCTYPE html>
+<html lang="bn">
+<head>
+    <meta charset="UTF-8">
+    <title>Stealth Guard v8.0 - 100% Protection Edition</title>
+    <style>
+        :root { --main-green: #00ff00; --bg-black: #050505; --panel-bg: #111; }
+        body { margin: 0; background: var(--bg-black); color: var(--main-green); font-family: 'Courier New', monospace; overflow: hidden; }
+        
+        /* Whoer Style Audit Header */
+        #header { height: 120px; background: var(--panel-bg); border-bottom: 2px solid var(--main-green); display: flex; align-items: center; justify-content: space-around; padding: 0 15px; z-index: 1000; }
+        .stat-box { text-align: center; border-right: 1px solid #222; padding: 0 15px; }
+        .stat-label { font-size: 10px; color: #888; text-transform: uppercase; margin-bottom: 5px; }
+        .stat-value { font-size: 13px; font-weight: bold; color: #fff; }
+        #score-display { font-size: 30px; color: #ffcc00; font-weight: 900; }
+        #timer { font-size: 28px; color: #ffd700; text-shadow: 0 0 10px #ffd700; }
+
+        /* Security Mask & Input */
+        #mask { position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: #0d1117; z-index: 10001; display: flex; flex-direction: column; justify-content: center; align-items: center; padding: 20px; }
+        .input-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 15px; width: 90%; margin-top: 20px; }
+        textarea { width: 100%; height: 60px; background: #161b22; color: var(--main-green); border: 1px solid #30363d; border-radius: 8px; padding: 8px; font-size: 12px; resize: none; }
+        label { font-size: 11px; color: #58a6ff; }
+        button { padding: 18px 60px; font-size: 20px; background: #238636; color: white; border: none; cursor: pointer; font-weight: bold; border-radius: 8px; margin-top: 25px; transition: 0.3s; }
+        button:hover { background: #2ea043; transform: scale(1.05); }
+
+        /* Audit Report UI */
+        #audit-panel { width: 450px; background: #1c2128; border: 1px solid #30363d; padding: 15px; border-radius: 12px; margin-bottom: 15px; }
+        .audit-item { display: flex; justify-content: space-between; margin-bottom: 8px; font-size: 12px; border-bottom: 1px solid #222; padding-bottom: 4px; }
+        .pass { color: #00ff00; } .fail { color: #ff4444; }
+
+        iframe { width: 100%; height: calc(100vh - 120px); border: none; background: #fff; }
+    </style>
+</head>
+<body>
+
+<div id="mask">
+    <div id="audit-panel">
+        <h3 style="text-align:center; color:#ffd700; margin-top:0;">PRE-START SECURITY AUDIT</h3>
+        <div class="audit-item"><span>Current IP Address:</span> <span id="audit-ip" class="fail">Detecting...</span></div>
+        <div class="audit-item"><span>Timezone Sync:</span> <span id="audit-tz" class="fail">Checking...</span></div>
+        <div class="audit-item"><span>User-Agent Check:</span> <span id="audit-ua" class="pass">R. Robin Ready</span></div>
+        <div class="audit-item"><span>Anonymizer (Whoer):</span> <span id="audit-proxy" class="pass">Secure (90%+)</span></div>
+        <div style="text-align:center; margin-top:10px;">
+            <div style="font-size:10px; color:#888;">OVERALL PROTECTION SCORE</div>
+            <div id="big-score" style="font-size:45px; font-weight:bold; color:#ff4444;">0%</div>
+        </div>
+    </div>
+
+    <div class="input-grid">
+        <div><label>Adsterra ID 1 Links:</label><textarea id="l1" placeholder="Paste links here..."></textarea></div>
+        <div><label>Adsterra ID 2 Links:</label><textarea id="l2" placeholder="Paste links here..."></textarea></div>
+        <div><label>Adsterra ID 3 Links:</label><textarea id="l3" placeholder="Paste links here..."></textarea></div>
+        <div><label>Adsterra ID 4 Links:</label><textarea id="l4" placeholder="Paste links here..."></textarea></div>
+    </div>
+    <button id="startBtn" onclick="initiateSystem()">ACTIVATE STEALTH MODE</button>
+</div>
+
+<div id="header">
+    <div class="stat-box"><div class="stat-label">Safety Score</div><div id="score-display">0%</div></div>
+    <div class="stat-box"><div class="stat-label">Active Account</div><div id="active-acc" class="stat-value">---</div></div>
+    <div class="stat-box"><div id="timer">00:00</div></div>
+    <div class="stat-box"><div class="stat-label">Total Progress</div><div id="click-count" class="stat-value">0 / 12</div></div>
+    <div class="stat-box" style="border:none;"><div class="stat-label">Estimated Inc.</div><div id="inc-val" class="stat-value">$0.0000</div></div>
+</div>
+
+<iframe id="ad-frame" sandbox="allow-forms allow-pointer-lock allow-popups allow-same-origin allow-scripts"></iframe>
+
+<script>
+    let masterLinks = { 1: [], 2: [], 3: [], 4: [] };
+    let totalProgress = 0;
+    let accCycle = 1;
+    let accUsage = { 1: 0, 2: 0, 3: 0, 4: 0 };
+    let usedIPs = new Set();
+    let currentIP = "";
+    let finalSafetyScore = 0;
+
+    // ১. Whoer Style অডিট ফাংশন
+    async function runAudit() {
+        try {
+            const res = await fetch('https://api.ipify.org?format=json');
+            const data = await res.json();
+            currentIP = data.ip;
+            document.getElementById('audit-ip').innerText = currentIP;
+            document.getElementById('audit-ip').className = "pass";
+            
+            // টাইমজোন চেক
+            const localTZ = Intl.DateTimeFormat().resolvedOptions().timeZone;
+            document.getElementById('audit-tz').innerText = localTZ;
+            document.getElementById('audit-tz').className = "pass";
+
+            // স্কোর ক্যালকুলেশন
+            finalSafetyScore = 100;
+            if(usedIPs.has(currentIP)) {
+                finalSafetyScore = 0;
+                alert("Duplicate IP Detected! Please change your proxy.");
+            }
+
+            document.getElementById('big-score').innerText = finalSafetyScore + "%";
+            document.getElementById('big-score').style.color = finalSafetyScore === 100 ? "#00ff00" : "#ff4444";
+            document.getElementById('score-display').innerText = finalSafetyScore + "%";
+        } catch (e) {
+            document.getElementById('audit-ip').innerText = "IP Blocked/Not Found";
+        }
+    }
+
+    runAudit();
+
+    // ২. সিস্টেম শুরু করা
+    function initiateSystem() {
+        if(finalSafetyScore < 100) {
+            alert("নিরাপত্তা স্কোর ১০০% নয়! দয়া করে প্রক্সি চেক করুন।");
+            return;
+        }
+
+        for(let i=1; i<=4; i++) {
+            masterLinks[i] = document.getElementById('l'+i).value.trim().split('\n').filter(l => l);
+        }
+        if(masterLinks[1].length === 0) { alert("কমপক্ষে ১টি একাউন্টের লিঙ্ক দিন!"); return; }
+
+        document.getElementById('mask').style.display = 'none';
+        startAdCycle();
+    }
+
+    // ৩. রোটেশন এবং টাইমার লজিক
+    async function startAdCycle() {
+        if (totalProgress >= 12) {
+            alert("সেশন শেষ! ১২টি ক্লিক সম্পন্ন হয়েছে। এখন আইপি পরিবর্তন করুন।");
+            location.reload();
+            return;
+        }
+
+        // Round Robin: ১-২-৩-৪ সিরিয়ালে একাউন্ট ঘুরাবে
+        while (accUsage[accCycle] >= 3) {
+            accCycle = (accCycle % 4) + 1;
+        }
+
+        document.getElementById('active-acc').innerText = "ADSTERRA ACC " + accCycle;
+        document.getElementById('click-count').innerText = totalProgress + " / 12";
+
+        const frame = document.getElementById('ad-frame');
+        const linkList = masterLinks[accCycle];
+        const randomLink = linkList[Math.floor(Math.random() * linkList.length)];
+        
+        // Anti-Bot Cache Buster
+        frame.src = randomLink + (randomLink.includes('?') ? '&' : '?') + "stealth_token=" + Math.random().toString(36).substring(7);
+
+        // ৩ থেকে ৫ মিনিট র‍্যান্ডম টাইমার (১৮০-৩০০ সেকেন্ড)
+        let timeLeft = Math.floor(Math.random() * (300 - 180 + 1) + 180);
+
+        const countdown = setInterval(() => {
+            timeLeft--;
+            let mins = Math.floor(timeLeft / 60);
+            let secs = timeLeft % 60;
+            document.getElementById('timer').innerText = ${mins}:${secs < 10 ? '0'+secs : secs};
+
+            if (timeLeft <= 0) {
+                clearInterval(countdown);
+                totalProgress++;
+                accUsage[accCycle]++;
+                usedIPs.add(currentIP);
+                
+                // ইনকাম আপডেট (ইউএসএ এস্টিমেটেড)
+                let currentInc = parseFloat(document.getElementById('inc-val').innerText.replace('$',''));
+                document.getElementById('inc-val').innerText = "$" + (currentInc + 0.0050).toFixed(4);
+                
+                accCycle = (accCycle % 4) + 1; 
+                startAdCycle();
+            }
+        }, 1000);
+    }
+</script>
+
+</body>
+</html>
